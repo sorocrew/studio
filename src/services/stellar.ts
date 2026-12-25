@@ -8,17 +8,23 @@ import {
   SorobanEvent,
 } from '../types';
 
+// Ephemeral deterministic sandbox test keypairs for Local/Testnet/Futurenet only.
+// Derived at runtime from public labels — never store real funds or use on Mainnet.
+function createSandboxAccount(name: string, seedLabel: string): AccountInfo {
+  const seed = StellarSdk.hash(
+    new TextEncoder().encode(seedLabel) as unknown as Buffer
+  );
+  const pair = StellarSdk.Keypair.fromRawEd25519Seed(seed);
+  return {
+    name,
+    publicKey: pair.publicKey(),
+    secretKey: pair.secret(),
+  };
+}
+
 export const DEFAULT_TEST_ACCOUNTS: AccountInfo[] = [
-  {
-    name: 'Alice (Primary Tester)',
-    publicKey: 'GDGJJBHLYA4FRD5LHKYUTGKDHG6PG666ZP4YKMGB54XEAVWA3NGJWC5D',
-    secretKey: 'SC2CQHMAE47LSILP74N4TFEK35THWIOAEB56GWZ3TJA2NKNPU4GFJZOB',
-  },
-  {
-    name: 'Bob (Secondary Tester)',
-    publicKey: 'GBRUXVBDOINN7AWLNWHQUZCZWYQXCVNWNEWIO4DADYE4VO3OCG755X6F',
-    secretKey: 'SBSDB6HAXFDRZTMLTFF5FOMYZRL6KIHZGGBAM6JHEKUOFTQHRB2K2HPK',
-  },
+  createSandboxAccount('Alice (Sandbox Tester)', 'sorocrew-test-account-alice-v1'),
+  createSandboxAccount('Bob (Sandbox Tester)', 'sorocrew-test-account-bob-v1'),
 ];
 
 export const NETWORKS: Record<NetworkType, NetworkConfig> = {

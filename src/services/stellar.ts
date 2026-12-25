@@ -1,5 +1,25 @@
 import * as StellarSdk from '@stellar/stellar-sdk';
-import { NetworkConfig, NetworkType, HorizonLedger, SorobanEvent, DecodedXDR } from '../types';
+import {
+  AccountInfo,
+  DecodedXDR,
+  HorizonLedger,
+  NetworkConfig,
+  NetworkType,
+  SorobanEvent,
+} from '../types';
+
+export const DEFAULT_TEST_ACCOUNTS: AccountInfo[] = [
+  {
+    name: 'Alice (Primary Tester)',
+    publicKey: 'GDGJJBHLYA4FRD5LHKYUTGKDHG6PG666ZP4YKMGB54XEAVWA3NGJWC5D',
+    secretKey: 'SC2CQHMAE47LSILP74N4TFEK35THWIOAEB56GWZ3TJA2NKNPU4GFJZOB',
+  },
+  {
+    name: 'Bob (Secondary Tester)',
+    publicKey: 'GBRUXVBDOINN7AWLNWHQUZCZWYQXCVNWNEWIO4DADYE4VO3OCG755X6F',
+    secretKey: 'SBSDB6HAXFDRZTMLTFF5FOMYZRL6KIHZGGBAM6JHEKUOFTQHRB2K2HPK',
+  },
+];
 
 export const NETWORKS: Record<NetworkType, NetworkConfig> = {
   mainnet: {
@@ -35,6 +55,81 @@ export const NETWORKS: Record<NetworkType, NetworkConfig> = {
     isLocal: true,
   },
 };
+
+export interface ProviderNetworkDetails {
+  network: string;
+  networkUrl: string;
+  networkPassphrase: string;
+  sorobanRpcUrl: string;
+}
+
+export function toProviderNetworkDetails(network: NetworkConfig): ProviderNetworkDetails {
+  return {
+    network: network.id.toUpperCase(),
+    networkUrl: network.horizonUrl,
+    networkPassphrase: network.networkPassphrase,
+    sorobanRpcUrl: network.sorobanRpcUrl,
+  };
+}
+
+function uint8ArrayToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function base64ToUint8Array(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function decodeBlobBytes(blob: string): Uint8Array {
+  const trimmed = blob.trim();
+  const base64Pattern = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+  if (trimmed.length > 0 && trimmed.length % 4 === 0 && base64Pattern.test(trimmed)) {
+    try {
+      return base64ToUint8Array(trimmed);
+    } catch {
+      // Fallback to UTF-8 encoding
+    }
+  }
+  return new TextEncoder().encode(blob);
+}
+
+// Sign a Stellar Transaction or FeeBumpTransaction XDR using the active test keypair
+export function signTransactionXdr(
+  xdr: string,
+  secretKey: string,
+  networkPassphrase: string
+): string {
+  const keypair = StellarSdk.Keypair.fromSecret(secretKey);
+  const tx = StellarSdk.TransactionBuilder.fromXDR(xdr.trim(), networkPassphrase);
+  tx.sign(keypair);
+  return tx.toXDR();
+}
+
+// Sign an arbitrary blob (base64 or UTF-8) and return a base64 Ed25519 signature
+export function signBlobData(blob: string, secretKey: string): string {
+  const keypair = StellarSdk.Keypair.fromSecret(secretKey);
+  const bytes = decodeBlobBytes(blob);
+  const signature = keypair.sign(bytes as unknown as Buffer);
+  return uint8ArrayToBase64(signature);
+}
+
+// Sign a Soroban HashIdPreimage XDR (Freighter signAuthEntry protocol) and return base64 signature
+export function signAuthEntryXdr(entryXdr: string, secretKey: string): string {
+  const keypair = StellarSdk.Keypair.fromSecret(secretKey);
+  const rawBytes = base64ToUint8Array(entryXdr.trim());
+  const digest = StellarSdk.hash(rawBytes as unknown as Buffer);
+  const signature = keypair.sign(digest);
+  return uint8ArrayToBase64(signature);
+}
 
 // Fetch latest ledgers from Horizon
 export async function fetchLatestLedgers(network: NetworkConfig, limit = 10): Promise<HorizonLedger[]> {

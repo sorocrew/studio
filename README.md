@@ -15,10 +15,12 @@ SoroCrew Studio brings IDE-grade developer experience straight to your browser-b
 
 * **Neo-Brutalist High-Contrast UI**: Modern black-on-white interface designed for ultra-clear visibility and focus.
 * **Universal Network Toggler**: Switch instant browser context between **Mainnet**, **Testnet**, **Futurenet**, and **Local Quickstart Docker** (`http://localhost:8000`).
+* **Bidirectional `@sorocrew/provider` Bridge**: Syncs network switches, active test keypairs, live provider call logs, and real Ed25519 transaction/blob/auth-entry signing over `postMessage`.
 * **Embedded Horizon Console**: Inspect network ledgers, block hashes, protocol versions, and transaction counts in real-time.
 * **Soroban Event Streamer & XDR Inspector**: Live monitor contract topics/events and parse raw Base64 XDR payloads into JSON structs.
 * **1-Click Friendbot Faucet**: Instantly fund test keypairs with 10,000 test XLM on Testnet, Futurenet, or Localnet.
-* **Contract Interactor**: Simulate Wasm contract invocations with JSON arguments and inspect CPU/memory footprint estimates.
+* **Contract Simulator**: Simulate Wasm contract invocations with JSON arguments on Soroban RPC and inspect simulation XDR payloads.
+* **Explore Soroban Apps Gallery**: Discover and launch live Stellar/Soroban demos directly inside the Studio workspace.
 
 ---
 
@@ -32,10 +34,10 @@ SoroCrew Studio brings IDE-grade developer experience straight to your browser-b
 ## Installation & Setup
 
 ### Prerequisites
-* Node.js v18+ 
-* Rust & Cargo (for Tauri Desktop builds)
+* Node.js v18+ (and `pnpm`)
+* Rust & Cargo + platform WebView dependencies (for Tauri 2.0 Desktop builds)
 
-### Development
+### Development (Web)
 
 ```bash
 # Clone the repository
@@ -43,17 +45,20 @@ git clone git@github.com:sorocrew/studio.git
 cd studio
 
 # Install dependencies
-npm install
+pnpm install
 
 # Start local web development server
-npm run dev
+pnpm run dev
 ```
 
-### Build Desktop App (Tauri)
+### Desktop App (Tauri 2.0)
 
 ```bash
+# Run desktop app in dev mode
+pnpm run tauri dev
+
 # Build desktop binary
-npm run tauri build
+pnpm run tauri build
 ```
 
 ---
@@ -64,15 +69,21 @@ npm run tauri build
 studio/
 ├── src/
 │   ├── components/
-│   │   ├── Header.tsx        # Network Toggler & Account Switcher
-│   │   ├── BrowserPanel.tsx  # dApp Testing Iframe Frame
-│   │   └── ConsolePanel.tsx  # Horizon Ledgers, Events & XDR Decoder
+│   │   ├── Header.tsx          # Network Toggler, Account Switcher & Friendbot
+│   │   ├── BrowserPanel.tsx    # dApp Testing Iframe & @sorocrew/provider Bridge
+│   │   ├── ConsolePanel.tsx    # Horizon Ledgers, Events, XDR Decoder, Simulator & Logs
+│   │   └── ExploreGallery.tsx  # Stellar Ecosystem dApp Directory
 │   ├── services/
-│   │   └── stellar.ts        # Stellar SDK & Horizon REST service
-│   ├── App.tsx               # Main Workspace Layout
-│   └── index.css             # Tailwind Neo-Brutalist Theme
-├── index.html
-└── tauri.conf.json
+│   │   └── stellar.ts          # Stellar SDK, Signing & Horizon/Soroban RPC Service
+│   ├── App.tsx                 # Main Workspace Layout
+│   └── index.css               # Tailwind Neo-Brutalist Theme
+├── src-tauri/
+│   ├── capabilities/           # Tauri 2.0 ACL capabilities
+│   ├── icons/                  # Desktop app icons (PNG, ICO, ICNS)
+│   ├── src/                    # Rust Tauri entry point & commands
+│   ├── Cargo.toml              # Rust dependencies
+│   └── tauri.conf.json         # Tauri 2.0 configuration
+└── index.html
 ```
 
 ---

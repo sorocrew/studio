@@ -6,6 +6,7 @@ node_modules/
 dist/
 dist-tauri/
 target/
+src-tauri/gen/
 build/
 
 # IDE & OS

@@ -1,0 +1,21 @@
+[package]
+name = "sorocrew-studio"
+version = "0.1.0"
+description = "SoroCrew Studio — The Soroban dApp Developer Environment on Stellar"
+authors = ["SoroCrew"]
+license = "MIT"
+repository = "https://github.com/sorocrew/studio"
+edition = "2021"
+rust-version = "1.77.2"
+
+[lib]
+name = "sorocrew_studio_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

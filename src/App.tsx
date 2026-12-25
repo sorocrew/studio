@@ -1,58 +1,48 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Header } from './components/Header';
 import { BrowserPanel } from './components/BrowserPanel';
 import { ConsolePanel } from './components/ConsolePanel';
 import { ExploreGallery } from './components/ExploreGallery';
-import { NetworkConfig, AccountInfo, ProviderLog } from './types';
-import { NETWORKS, generateTestKeypair, fetchAccountBalance } from './services/stellar';
+import { AccountInfo, NetworkConfig, ProviderLog } from './types';
+import {
+  DEFAULT_TEST_ACCOUNTS,
+  NETWORKS,
+  fetchAccountBalance,
+  generateTestKeypair,
+} from './services/stellar';
+
+const MAX_PROVIDER_LOGS = 100;
 
 export const App: React.FC = () => {
   const [currentNetwork, setCurrentNetwork] = useState<NetworkConfig>(NETWORKS.local);
   const [activeView, setActiveView] = useState<'workspace' | 'explore'>('workspace');
   const [galleryUrl, setGalleryUrl] = useState<string>();
   const [galleryLaunchKey, setGalleryLaunchKey] = useState(0);
-  
-  // Default pre-seeded test keypairs
-  const [accounts, setAccounts] = useState<AccountInfo[]>([
-    {
-      name: 'Alice (Primary Tester)',
-      publicKey: 'GA7Q3F6K4O3Q2N5M8L9K1J2H3G4F5E6D7C8B9A01',
-      secretKey: 'SD12345678901234567890123456789012345678901234567890',
-    },
-    {
-      name: 'Bob (Secondary Tester)',
-      publicKey: 'GBRPYHIL2CI3FNQ4BXLFMNDLFPPPU2HY44TOE355KCXAZUOWVYOO4ZF',
-      secretKey: 'SD98765432109876543210987654321098765432109876543210',
-    },
-  ]);
 
-  const [activeAccount, setActiveAccount] = useState<AccountInfo>(accounts[0]);
+  // Valid pre-seeded deterministic test keypairs
+  const [accounts, setAccounts] = useState<AccountInfo[]>(DEFAULT_TEST_ACCOUNTS);
+  const [activeAccount, setActiveAccount] = useState<AccountInfo>(DEFAULT_TEST_ACCOUNTS[0]);
   const [accountBalance, setAccountBalance] = useState<string>('Checking...');
-  const [providerLogs, setProviderLogs] = useState<ProviderLog[]>([
-    {
-      id: '1',
-      timestamp: new Date().toLocaleTimeString(),
-      method: 'isConnected',
-      result: true,
-    },
-    {
-      id: '2',
-      timestamp: new Date().toLocaleTimeString(),
-      method: 'getPublicKey',
-      result: accounts[0].publicKey,
-    },
-  ]);
+  const [providerLogs, setProviderLogs] = useState<ProviderLog[]>([]);
+
+  const handleProviderLog = useCallback((log: ProviderLog) => {
+    setProviderLogs((prev) => [log, ...prev].slice(0, MAX_PROVIDER_LOGS));
+  }, []);
+
+  const handleClearProviderLogs = useCallback(() => {
+    setProviderLogs([]);
+  }, []);
 
   // Refresh balance when network or account changes
-  const updateBalance = async () => {
+  const updateBalance = useCallback(async () => {
     setAccountBalance('Refreshing...');
     const bal = await fetchAccountBalance(currentNetwork, activeAccount.publicKey);
     setAccountBalance(bal);
-  };
+  }, [activeAccount.publicKey, currentNetwork]);
 
   useEffect(() => {
     updateBalance();
-  }, [currentNetwork, activeAccount]);
+  }, [updateBalance]);
 
   const handleAddAccount = () => {
     const pair = generateTestKeypair();
@@ -90,10 +80,22 @@ export const App: React.FC = () => {
         /* Main Split-Screen Workspace */
         <main className="flex-1 p-3 grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-[calc(100vh-120px)]">
           <div className="lg:col-span-7 min-h-[60vh] lg:min-h-0">
-            <BrowserPanel currentNetwork={currentNetwork} activeAccount={activeAccount} initialUrl={galleryUrl} launchKey={galleryLaunchKey} />
+            <BrowserPanel
+              currentNetwork={currentNetwork}
+              activeAccount={activeAccount}
+              accounts={accounts}
+              onProviderLog={handleProviderLog}
+              initialUrl={galleryUrl}
+              launchKey={galleryLaunchKey}
+            />
           </div>
           <div className="lg:col-span-5 min-h-[60vh] lg:min-h-0">
-            <ConsolePanel currentNetwork={currentNetwork} providerLogs={providerLogs} />
+            <ConsolePanel
+              currentNetwork={currentNetwork}
+              activeAccount={activeAccount}
+              providerLogs={providerLogs}
+              onClearProviderLogs={handleClearProviderLogs}
+            />
           </div>
         </main>
       )}

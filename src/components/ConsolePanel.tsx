@@ -1,14 +1,46 @@
 import React, { useState, useEffect } from 'react';
-import { NetworkConfig, HorizonLedger, SorobanEvent, DecodedXDR, ProviderLog } from '../types';
-import { fetchLatestLedgers, decodeXDRString, fetchLiveSorobanEvents, simulateSorobanContract } from '../services/stellar';
-import { Layers, Activity, FileCode, Play, Terminal, RefreshCw, Copy, Check, Search, ArrowRight } from 'lucide-react';
+import {
+  AccountInfo,
+  DecodedXDR,
+  HorizonLedger,
+  NetworkConfig,
+  ProviderLog,
+  SorobanEvent,
+} from '../types';
+import {
+  DEFAULT_TEST_ACCOUNTS,
+  decodeXDRString,
+  fetchLatestLedgers,
+  fetchLiveSorobanEvents,
+  simulateSorobanContract,
+} from '../services/stellar';
+import {
+  Activity,
+  ArrowRight,
+  Check,
+  Copy,
+  FileCode,
+  Layers,
+  Play,
+  RefreshCw,
+  Search,
+  Terminal,
+  Trash2,
+} from 'lucide-react';
 
 interface ConsolePanelProps {
   currentNetwork: NetworkConfig;
+  activeAccount: AccountInfo;
   providerLogs: ProviderLog[];
+  onClearProviderLogs: () => void;
 }
 
-export const ConsolePanel: React.FC<ConsolePanelProps> = ({ currentNetwork, providerLogs }) => {
+export const ConsolePanel: React.FC<ConsolePanelProps> = ({
+  currentNetwork,
+  activeAccount,
+  providerLogs,
+  onClearProviderLogs,
+}) => {
   const [activeTab, setActiveTab] = useState<'ledgers' | 'events' | 'xdr' | 'interactor' | 'logs'>('ledgers');
   const [ledgers, setLedgers] = useState<HorizonLedger[]>([]);
   const [loadingLedgers, setLoadingLedgers] = useState<boolean>(false);
@@ -25,10 +57,12 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({ currentNetwork, prov
   const [xdrError, setXdrError] = useState<string | null>(null);
 
   // Contract Interactor State
-  // Real Soroban Testnet Native SAC (Stellar Asset Contract) address or test contract
+  // Real Soroban Testnet Native SAC (Stellar Asset Contract) address
   const [contractId, setContractId] = useState<string>('CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC');
   const [functionName, setFunctionName] = useState<string>('balance');
-  const [argsJson, setArgsJson] = useState<string>('["GBRPYHIL2CI3FNQ4BXLFMNDLFPPPU2HY44TOE355KCXAZUOWVYOO4ZF"]');
+  const [argsJson, setArgsJson] = useState<string>(
+    JSON.stringify([DEFAULT_TEST_ACCOUNTS[0].publicKey])
+  );
   const [contractResult, setContractResult] = useState<string | null>(null);
   const [invoking, setInvoking] = useState<boolean>(false);
   const [lastSimulationXdr, setLastSimulationXdr] = useState<string | null>(null);
@@ -78,7 +112,8 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({ currentNetwork, prov
 
     let parsedArgs: any[] = [];
     try {
-      parsedArgs = JSON.parse(argsJson);
+      const parsed = JSON.parse(argsJson);
+      parsedArgs = Array.isArray(parsed) ? parsed : [parsed];
     } catch (parseErr) {
       parsedArgs = [argsJson];
     }
@@ -87,7 +122,8 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({ currentNetwork, prov
       currentNetwork,
       contractId.trim(),
       functionName.trim(),
-      parsedArgs
+      parsedArgs,
+      activeAccount.publicKey
     );
 
     setInvoking(false);
@@ -339,7 +375,16 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({ currentNetwork, prov
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-black mb-1">JSON Arguments Array:</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-bold text-black">JSON Arguments Array:</label>
+                  <button
+                    type="button"
+                    onClick={() => setArgsJson(JSON.stringify([activeAccount.publicKey]))}
+                    className="text-[11px] font-mono font-bold text-blue-600 hover:underline"
+                  >
+                    Use Active Signer
+                  </button>
+                </div>
                 <input
                   type="text"
                   value={argsJson}
@@ -384,20 +429,56 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({ currentNetwork, prov
         {/* TAB 5: Provider Event Logs */}
         {activeTab === 'logs' && (
           <div className="space-y-2 font-mono">
+            <div className="flex items-center justify-between bg-white border-2 border-black p-2.5 rounded-lg shadow-[2px_2px_0px_0px_#000]">
+              <span className="font-extrabold text-black">
+                Live Provider Bridge Stream ({providerLogs.length})
+              </span>
+              <button
+                type="button"
+                onClick={onClearProviderLogs}
+                disabled={providerLogs.length === 0}
+                className="neo-btn text-xs py-1 px-2.5 disabled:opacity-50"
+              >
+                <Trash2 className="w-3 h-3" />
+                <span>Clear</span>
+              </button>
+            </div>
+
             {providerLogs.length === 0 ? (
               <div className="neo-box p-6 text-center text-slate-500 font-sans">
-                No RPC/Provider calls received from dApp yet.
+                No live provider or bridge events recorded yet. Switch networks/accounts or load a dApp using <code className="bg-slate-100 px-1 border border-black font-mono">@sorocrew/provider</code>.
               </div>
             ) : (
               providerLogs.map((log) => (
-                <div key={log.id} className="neo-box p-2.5 bg-white border-black">
-                  <div className="flex items-center justify-between text-black font-bold mb-1">
-                    <span className="text-blue-600">{log.method}()</span>
+                <div key={log.id} className="neo-box p-2.5 bg-white border-black space-y-1">
+                  <div className="flex items-center justify-between text-black font-bold">
+                    <span className={log.error ? 'text-red-600' : 'text-blue-600'}>
+                      {log.method}()
+                    </span>
                     <span className="text-[10px] text-slate-500">{log.timestamp}</span>
                   </div>
-                  {log.params && (
-                    <div className="text-[11px] text-slate-600 truncate">
-                      Params: <code className="bg-slate-100 px-1 border border-black">{JSON.stringify(log.params)}</code>
+                  {log.params !== undefined && (
+                    <div className="text-[11px] text-slate-600 break-all">
+                      Params:{' '}
+                      <code className="bg-slate-100 px-1 border border-black">
+                        {JSON.stringify(log.params)}
+                      </code>
+                    </div>
+                  )}
+                  {log.result !== undefined && (
+                    <div className="text-[11px] text-emerald-800 break-all">
+                      Result:{' '}
+                      <code className="bg-emerald-50 px-1 border border-emerald-700">
+                        {JSON.stringify(log.result)}
+                      </code>
+                    </div>
+                  )}
+                  {log.error && (
+                    <div className="text-[11px] text-red-700 break-all">
+                      Error:{' '}
+                      <code className="bg-red-50 px-1 border border-red-700">
+                        {log.error}
+                      </code>
                     </div>
                   )}
                 </div>

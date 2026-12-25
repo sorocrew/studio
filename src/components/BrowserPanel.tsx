@@ -175,6 +175,12 @@ export const BrowserPanel: React.FC<BrowserPanelProps> = ({
           activeAccount;
 
         try {
+          if (currentNetwork.id === 'mainnet') {
+            throw new Error(
+              'Automatic signing with sandbox test keypairs is disabled on Mainnet for safety.'
+            );
+          }
+
           let signed: string;
           if (kind === 'transaction') {
             const passphrase =

@@ -2,6 +2,13 @@
   "name": "@sorocrew/studio",
   "private": true,
   "version": "0.1.0",
+  "description": "The Soroban dApp Developer Environment on Stellar",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sorocrew/studio.git"
+  },
+  "homepage": "https://crew-studio-six.vercel.app/",
   "type": "module",
   "scripts": {
     "dev": "vite",

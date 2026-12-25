@@ -51,6 +51,7 @@ an individual is officially representing the community in public spaces.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement at
-maintainers@sorocrew.org. All complaints will be reviewed and investigated
+reported to the community leaders responsible for enforcement via the SoroCrew
+maintainers on Telegram (https://t.me/sorocrew) or GitHub
+(https://github.com/sorocrew). All complaints will be reviewed and investigated
 promptly and fairly.
